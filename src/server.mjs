@@ -69,7 +69,7 @@ app.post('/internal/step/:step',async(req,res)=>{
  }catch(e){run.status='failed';run.error=e instanceof OpenAI.APIError?'The model provider rejected the request. Check API access or quota.':e.message;add(run,'failed',run.error);await save();res.status(502).json({error:run.error})}
 });
 app.get('/api/state',async(req,res)=>{
- let orchestration=false;try{const r=await fetch(process.env.N8N_HEALTH_URL||'http://127.0.0.1:5679/healthz',{signal:AbortSignal.timeout(1200)});orchestration=r.ok}catch{}
+ let orchestration=false;try{const r=await fetch(process.env.N8N_HEALTH_URL||'http://127.0.0.1:5679/healthz',{signal:AbortSignal.timeout(8000)});orchestration=r.ok}catch{}
  const ownRuns=runs.filter(r=>visible(req,r));const scored=ownRuns.filter(r=>r.decision&&r.scenarioId);let matched=0;for(const r of scored){const s=scenarios.find(s=>s.id===r.scenarioId);if(s&&r.decision.priority===s.gold.priority&&r.decision.queue===s.gold.queue)matched++}
  res.set('Cache-Control','no-store').json({scenarios:scenarios.map(({gold,...s})=>s),policies,tickets,runs:[...ownRuns].reverse(),health:{n8n:orchestration,liveAvailable:(!hosted||owner(req))&&Boolean(process.env.OPENAI_API_KEY)&&liveCalls<3,liveCalls,liveLimit:3},metrics:{total:ownRuns.length,completed:ownRuns.filter(r=>r.status==='approved').length,awaiting:ownRuns.filter(r=>r.status==='awaiting_review').length,failed:ownRuns.filter(r=>r.status==='failed').length,scored:scored.length,matched,averageMs:scored.length?Math.round(scored.reduce((a,r)=>a+(r.durationMs||0),0)/scored.length):null}})
 });
