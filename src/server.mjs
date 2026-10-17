@@ -75,7 +75,7 @@ app.get('/api/state',async(req,res)=>{
 });
 app.post('/api/runs',async(req,res)=>{
  if(hosted&&req.body.mode==='live'&&!owner(req))return res.status(401).json({error:'Live AI requires owner access. Public replay is available.'});
- if(hosted&&runs.some(r=>r.visitor===req.visitor&&r.status==='running'))return res.status(429).json({error:'Please wait for your current run to finish.'});
+ if(hosted&&runs.some(r=>r.status==='running'))return res.status(429).json({error:'The demo is processing a request. Please try again in a moment.'});
  if(hosted&&runs.filter(r=>r.createdAt>new Date(Date.now()-60000).toISOString()).length>=30)return res.status(429).json({error:'The demo is busy. Please try again in a minute.'});
  const parsed=z.object({scenarioId:z.string().optional(),message:z.string().trim().min(10).max(3000).optional(),ticketId:z.string().regex(/^BK-\d{4}$/).optional(),mode:z.enum(['replay','live']).default('replay')}).safeParse(req.body);
  if(!parsed.success)return res.status(400).json({error:'Enter a fictional support message of 10–3000 characters.'});
