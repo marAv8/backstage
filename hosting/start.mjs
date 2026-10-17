@@ -8,7 +8,7 @@ const env={...process.env,PORT:port,BACKSTAGE_HOSTED:'true',BACKSTAGE_DATA_DIR:d
  N8N_USER_FOLDER:dir,N8N_LISTEN_ADDRESS:'127.0.0.1',N8N_PORT:'5678',N8N_PROTOCOL:'http',N8N_HOST:'localhost',
  N8N_SECURE_COOKIE:'false',N8N_DIAGNOSTICS_ENABLED:'false',N8N_VERSION_NOTIFICATIONS_ENABLED:'false',N8N_TEMPLATES_ENABLED:'false',
  N8N_RUNNERS_ENABLED:'false',N8N_PYTHON_ENABLED:'false',N8N_COMMUNITY_PACKAGES_ENABLED:'false',NODES_INCLUDE:JSON.stringify(['n8n-nodes-base.webhook','n8n-nodes-base.httpRequest']),EXECUTIONS_DATA_SAVE_ON_SUCCESS:'none',EXECUTIONS_DATA_PRUNE:'true',EXECUTIONS_DATA_MAX_AGE:'24',
- N8N_WEBHOOK_URL:'http://127.0.0.1:5678/webhook/backstage-triage',N8N_HEALTH_URL:'http://127.0.0.1:5678/healthz'};
+ N8N_WEBHOOK_URL:'http://127.0.0.1:5678/webhook/backstage-triage',N8N_HEALTH_URL:'http://127.0.0.1:5678/healthz/readiness'};
 const credentials=dir+'/credentials.json', workflow=dir+'/workflow.json';
 await writeFile(credentials,JSON.stringify([{id:'backstageBridgeLocal',name:'Backstage local bridge',type:'httpHeaderAuth',data:{name:'x-backstage-token',value:token}}]),{mode:0o600});
 const w=JSON.parse(await readFile('/app/workflows/support-triage.json','utf8'));
