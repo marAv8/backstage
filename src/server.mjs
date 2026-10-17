@@ -60,7 +60,7 @@ app.post('/internal/step/:step',async(req,res)=>{
  if(run.steps.some(s=>s.step===step))return res.json({runId:run.id,status:run.status,replayed:true});
  if(ordered[done.length]!==step)return res.status(409).json({error:'Out-of-order workflow step'});
  try{
- if(step==='extract'){await extract(run);add(run,step,run.mode==='live'?'OpenAI structured extraction returned.':'Deterministic fixture interpretation; no model request.');}
+ if(step==='extract'){await extract(run);add(run,step,run.mode==='live'?'OpenAI structured extraction returned.':`Replay identified ${run.extraction.intent.replaceAll('_',' ')} for ${run.extraction.ticketId||'an unknown booking'}. No model request.`);}
  else if(step==='lookup'){await lookup(run);add(run,step,run.record?`MCP returned fictional booking ${run.record.id}.`:'MCP lookup returned no matching fictional record.');}
  else if(step==='route'){run.decision=route(run.extraction,run.record);add(run,step,run.decision.reason);}
  else if(step==='draft'){run.draft=draft(run.extraction,run.record,run.decision);run.status='awaiting_review';run.durationMs=Date.now()-new Date(run.createdAt).getTime();add(run,step,'Response draft prepared. Waiting for human approval.');}

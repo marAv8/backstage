@@ -1,0 +1,194 @@
+{
+  "id": "backstageTriageLab",
+  "name": "Backstage \u2014 fictional support triage",
+  "nodes": [
+    {
+      "id": "intake",
+      "name": "Support request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "backstage-triage",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "backstage-triage",
+        "responseMode": "lastNode",
+        "authentication": "headerAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "backstageBridgeLocal",
+          "name": "Backstage local bridge"
+        }
+      }
+    },
+    {
+      "id": "extract",
+      "name": "Interpret request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3020/internal/step/extract",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ runId: $json.body ? $json.body.runId : $json.runId }) }}",
+        "options": {
+          "timeout": 40000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "backstageBridgeLocal",
+          "name": "Backstage local bridge"
+        }
+      }
+    },
+    {
+      "id": "lookup",
+      "name": "Read booking via MCP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3020/internal/step/lookup",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ runId: $json.body ? $json.body.runId : $json.runId }) }}",
+        "options": {
+          "timeout": 40000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "backstageBridgeLocal",
+          "name": "Backstage local bridge"
+        }
+      }
+    },
+    {
+      "id": "route",
+      "name": "Apply routing rules",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3020/internal/step/route",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ runId: $json.body ? $json.body.runId : $json.runId }) }}",
+        "options": {
+          "timeout": 40000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "backstageBridgeLocal",
+          "name": "Backstage local bridge"
+        }
+      }
+    },
+    {
+      "id": "draft",
+      "name": "Prepare human handoff",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3020/internal/step/draft",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ runId: $json.body ? $json.body.runId : $json.runId }) }}",
+        "options": {
+          "timeout": 40000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "backstageBridgeLocal",
+          "name": "Backstage local bridge"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Support request": {
+      "main": [
+        [
+          {
+            "node": "Interpret request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpret request": {
+      "main": [
+        [
+          {
+            "node": "Read booking via MCP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read booking via MCP": {
+      "main": [
+        [
+          {
+            "node": "Apply routing rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply routing rules": {
+      "main": [
+        [
+          {
+            "node": "Prepare human handoff",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all"
+  },
+  "versionId": "a27fc940-a888-4c54-aaf5-b55ad2e602c6"
+}
