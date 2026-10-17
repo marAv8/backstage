@@ -15,9 +15,11 @@ const w=JSON.parse(await readFile('/app/workflows/support-triage.json','utf8'));
 for(const n of w.nodes)if(n.parameters.url)n.parameters.url=n.parameters.url.replace('host.docker.internal:3020',`127.0.0.1:${port}`);
 await writeFile(workflow,JSON.stringify(w));
 async function cli(args){await new Promise((resolve,reject)=>{const p=spawn('n8n',args,{env,stdio:'inherit'});p.on('error',reject);p.on('exit',c=>c===0?resolve():reject(new Error('n8n setup failed')))});}
+console.log('Starting Backstage interface; preparing private n8n workflow.');
+const appProcess=spawn(process.execPath,['/app/src/server.mjs'],{env,stdio:'inherit'});
 await cli(['import:credentials','--input='+credentials]);
 await cli(['import:workflow','--input='+workflow]);
 await cli(['publish:workflow','--id=backstageTriageLab']);
-const children=[spawn('n8n',['start'],{env,stdio:'inherit'}),spawn(process.execPath,['/app/src/server.mjs'],{env,stdio:'inherit'})];
+const children=[spawn('n8n',['start'],{env,stdio:'inherit'}),appProcess];
 let stopping=false;function stop(){if(stopping)return;stopping=true;for(const c of children)c.kill('SIGTERM');setTimeout(()=>process.exit(0),3000).unref()}
 for(const c of children){c.on('error',stop);c.on('exit',stop)}process.on('SIGTERM',stop);process.on('SIGINT',stop);
