@@ -10,6 +10,7 @@ import { zodTextFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
 import { scenarios,policies,tickets } from './fixtures.mjs';
 import { extractReplay,route,draft,groundExtraction } from './engine.mjs';
+import {ReplayInput,executeReplay} from './replay.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const app=express();app.disable('x-powered-by');app.use(express.json({limit:'12kb'}));
 const port=Number(process.env.PORT||3020), token=process.env.BACKSTAGE_TOKEN;
@@ -82,7 +83,7 @@ app.post('/api/runs',async(req,res)=>{
  const data=parsed.data,s=scenarios.find(s=>s.id===data.scenarioId);if(!s&&!data.message)return res.status(400).json({error:'Select a scenario or enter a message.'});
  if(data.mode==='live'&&(!process.env.OPENAI_API_KEY||liveCalls>=3))return res.status(409).json({error:'Live testing is unavailable. Choose no-cost replay.'});
  if(hosted&&runs.length>=500){runs=runs.filter(r=>r.status==='running'||r.liveAttempted||Date.parse(r.createdAt)>Date.now()-3600000).slice(-500);}
- const run={id:randomUUID(),visitor:req.visitor,scenarioId:s&&(!data.message||data.message===s.message)?s.id:null,title:s?.title??'Custom support request',message:data.message??s.message,ticketId:data.ticketId??s?.ticketId??null,mode:data.mode,status:'running',createdAt:new Date().toISOString(),steps:[]};add(run,'intake','Request accepted by Backstage.');runs.push(run);await save();
+ const run={id:randomUUID(),visitor:req.visitor,scenarioId:s&&(!data.message||data.message===s.message)?s.id:null,title:s?.title??'Custom support request',message:data.message??s.message,ticketId:data.ticketId??s?.ticketId??null,mode:data.mode,status:'running',createdAt:new Date().toISOString(),steps:[]};add(run,'intake','Request accepted for the real n8n workflow.');runs.push(run);await save();
  const response={id:run.id};if(!hosted)res.status(202).json(response);
  try{const r=await fetch(process.env.N8N_WEBHOOK_URL||'http://127.0.0.1:5679/webhook/backstage-triage',{method:'POST',headers:{'Content-Type':'application/json','x-backstage-token':token},body:JSON.stringify({runId:run.id}),signal:AbortSignal.timeout(90000)});if(!r.ok)throw new Error(`n8n returned ${r.status}.`);run.orchestration='n8n';await save()}
  catch(e){if(run.status!=='awaiting_review'){run.status='failed';run.error='The n8n workflow could not complete. Check the workflow service and retry.';add(run,'failed',run.error);await save()}}
@@ -94,6 +95,7 @@ app.post('/api/runs/:id/review',async(req,res)=>{
  if(!['approve','reject'].includes(req.body.action))return res.status(400).json({error:'Choose approve or reject.'});
  run.status=req.body.action==='approve'?'approved':'rejected';add(run,'review',req.body.action==='approve'?'Human approved the simulated handoff. Nothing was sent externally.':'Human rejected the draft. No handoff was made.');await save();res.json({ok:true});
 });
+app.post('/api/instant',async(req,res)=>{const parsed=ReplayInput.safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Invalid replay request.'});try{res.json({run:await executeReplay(parsed.data)})}catch{res.status(502).json({error:'Replay MCP lookup failed.'})}});
 app.use(express.static(path.join(root,'public')));
 app.use((err,req,res,next)=>res.status(400).json({error:'Invalid request.'}));
 app.listen(port,hosted?'0.0.0.0':'127.0.0.1',()=>console.log(`Backstage: http://127.0.0.1:${port}`));

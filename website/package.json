@@ -1,1 +1,15 @@
-{"name":"backstage-public-site","private":true,"scripts":{"build":"node build.mjs"},"type":"module"}
+{
+  "name": "backstage-public-site",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "zod": "4.6.7"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

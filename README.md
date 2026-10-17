@@ -2,7 +2,20 @@
 
 An independent event-support workflow prototype. All bookings, guests, companies, requests, and policies are fictional. It is not affiliated with TicketManager or Ticketmaster.
 
-## What runs for real
+## Public demo
+
+https://backstage-marina.vercel.app — no login required.
+
+Two clearly labeled paths are available:
+
+- **Fast replay (default):** a stateless Vercel function applies deterministic extraction, makes a genuine MCP client/server call over the SDK's in-memory transport, applies routing rules, and prepares the response. It does not execute n8n or call OpenAI. History and simulated review decisions are saved in the visitor's browser only.
+- **Run with n8n:** the separate Render service executes the real webhook → interpretation → stdio MCP lookup → routing → draft workflow. It uses free compute and can take several minutes to initialize after sleeping. Visitor-scoped histories can reset when the service restarts.
+
+The n8n workflow is downloadable from the public playbook. A saved local execution screenshot is labeled as historical evidence. No OpenAI key is deployed for anonymous replay; the initial three approved live calls have been used. Additional paid testing is not enabled.
+
+The source repository is https://github.com/marAv8/backstage (private). The n8n service is hosted at https://backstage-marina.onrender.com; its editor is not exposed.
+
+## What runs for real in n8n mode
 
 1. A local browser submits a support request to the application.
 2. The server creates a persisted run and calls an authenticated **n8n webhook**.
@@ -68,8 +81,14 @@ npm test
 
 ## Scope and deployment
 
-The hosted build uses Vercel for the public interface and a single Docker service for Express, real n8n and MCP. n8n binds only to container loopback and has no public editor route. Browser cookies isolate visitor histories; same-origin checks protect browser mutations; a private owner cookie gates live mode. Hosted live testing is disabled at the already-used three-call allowance, and no OpenAI key is needed for public replay. Additional paid calls require fresh approval and a durable quota before enablement.
+The hosted build uses Vercel for the public interface and fast replay function, with a separate Docker service for Express, real n8n and stdio MCP. n8n binds only to container loopback and has no public editor route. Browser cookies isolate visitor histories; same-origin checks protect browser mutations; a private owner cookie gates live mode. Hosted live testing is disabled at the already-used three-call allowance, and no OpenAI key is needed for public replay. Additional paid calls require fresh approval and a durable quota before enablement.
 
 `render.yaml` selects Render's free service (no persistent disk). Free hosting sleeps when idle and history may reset on restart. This is explicitly disclosed in the UI. It is a demo, not production storage. Use a paid disk and durable usage accounting before enabling additional live calls. Rate limits cap total run starts at 30 per minute per process; runs are retained in bounded memory/file storage.
 
 Set BACKSTAGE_PUBLIC_ORIGIN to the final Vercel origin. Set generated BACKSTAGE_SESSION_SECRET and BACKSTAGE_OWNER_KEY privately. Never add OPENAI_API_KEY for anonymous replay. The Vercel website is in website/; adjust its fixed backend rewrite to the actual Render service origin before release. No local credentials, historical messages or n8n account database are packaged in the container.
+
+## Updating the public site
+
+Run `npm run sync:site` after changing shared fixtures, routing, replay logic or interface files. It copies the shared source into the standalone Vercel website. Then deploy from `website/`. Render is linked to GitHub for backend deployments; Vercel was published with the CLI and its Git integration is not connected.
+
+`tests/instant.test.mjs` checks all six serverless scenarios through real MCP client/server calls and verifies live-mode and origin rejection. `tests/hosted-check.mjs` is a replay-only integration check for a running n8n deployment; set BACKSTAGE_TEST_URL to the public origin. Neither uses OpenAI.
