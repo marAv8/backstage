@@ -1,0 +1,1 @@
+{"buildCommand":"npm run build","outputDirectory":"dist","rewrites":[{"source":"/api/:path*","destination":"https://backstage-marina.onrender.com/api/:path*"},{"source":"/owner","destination":"https://backstage-marina.onrender.com/owner"}]}

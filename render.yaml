@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: backstage-marina
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/state
+    envVars:
+      - key: BACKSTAGE_PUBLIC_ORIGIN
+        sync: false
+      - key: BACKSTAGE_SESSION_SECRET
+        generateValue: true
+      - key: BACKSTAGE_OWNER_KEY
+        generateValue: true
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=300
